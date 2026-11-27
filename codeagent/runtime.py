@@ -201,8 +201,8 @@ class Runtime:
 
     def replay(self, run: dict, item: dict) -> None:
         call = run["calls"][item["id"]]
-        args, _ = parse_arguments(item["raw"])
-        if call["name"] != item["name"] or call["args"] != args:
+        args, error = parse_arguments(item["raw"])
+        if call["name"] != item["name"] or call["args"] != args or call["error"] != error:
             text = f"error: protocol error: tool_call_id {item['id']} was already used with another tool or arguments"
         else:
             text = call["result"]["text"]

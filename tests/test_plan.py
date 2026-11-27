@@ -104,3 +104,15 @@ def test_approved_plan_still_requires_confirmations_in_safe_mode(project):
     assert run["phase"] == "executing"
     assert run["waiting"] == {"kind": "confirm", "call_id": "e3"}
     assert project.read("order.py") == ORIGINAL
+
+
+def test_plan_cannot_target_read_only_file_for_change(project):
+    readonly = copy.deepcopy(PLAN)
+    readonly["steps"][1]["check"]["target"] = "test_order.py"
+    runtime = project.runtime([
+        calls(call("submit_plan", "s1", **readonly)),
+        calls(call("submit_plan", "s2", **PLAN)),
+    ])
+    run = runtime.advance(runtime.start("fix", mode="auto", plan=True))
+    assert "read-only by policy" in tool_messages(run)["s1"]
+    assert run["waiting"] == {"kind": "plan", "call_id": "s2"}

@@ -35,8 +35,8 @@ def preview(runtime: Runtime, call: dict) -> str:
     if call["name"] == "write_file":
         try:
             path = runtime.policy.resolve(args["path"])
-            old = path.read_text() if path.is_file() else ""
-        except (PolicyError, OSError):
+            old = path.read_text(encoding="utf-8") if path.is_file() else ""
+        except (PolicyError, OSError, UnicodeError):
             old = ""
         lines = difflib.unified_diff(
             old.splitlines(keepends=True), args["content"].splitlines(keepends=True), f"a/{args['path']}", f"b/{args['path']}"

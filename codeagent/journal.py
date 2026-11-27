@@ -26,6 +26,7 @@ def snapshot(store: Store, run: dict, policy: Policy) -> dict:
     return {
         policy.relative(path): store.put_blob(run["run_id"], path.read_bytes())
         for path in policy.walk(policy.workspace)
+        if policy.allowed(path)
     }
 
 
@@ -86,6 +87,7 @@ def check_rollback(run: dict, policy: Policy) -> list[tuple[Path, dict]]:
     for relative, entry in run["journal"]["files"].items():
         try:
             path = policy.resolve(relative)
+            policy.check_writable(path)
         except PolicyError as error:
             problems.append(f"{relative}: {error}")
             continue

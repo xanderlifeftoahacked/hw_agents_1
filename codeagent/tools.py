@@ -94,11 +94,16 @@ def write_file(policy: Policy, path: Path, args: dict, limit: int) -> Result:
 def edit_file(policy: Policy, path: Path, args: dict, limit: int) -> Result:
     if not path.is_file():
         raise ToolError(f"file not found: {args['path']}")
-    content = path.read_text()
+    if not args["old"]:
+        raise ToolError("'old' must not be empty")
+    try:
+        content = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ToolError(f"cannot edit non-UTF-8 file: {args['path']}")
     count = content.count(args["old"])
     if count != 1:
         raise ToolError(f"'old' must occur exactly once in {args['path']}, found {count}")
-    path.write_text(content.replace(args["old"], args["new"]))
+    path.write_text(content.replace(args["old"], args["new"]), encoding="utf-8")
     return Result(f"edited {args['path']}")
 
 
@@ -109,8 +114,8 @@ def delete_file(policy: Policy, path: Path, args: dict, limit: int) -> Result:
     return Result(f"deleted {args['path']}")
 
 
-def sandbox_prefix(workspace: Path, cwd: Path) -> list[str]:
-    return [
+def sandbox_prefix(policy: Policy, cwd: Path) -> list[str]:
+    prefix = [
         "bwrap",
         "--ro-bind", "/", "/",
         "--tmpfs", "/home",
@@ -119,19 +124,28 @@ def sandbox_prefix(workspace: Path, cwd: Path) -> list[str]:
         "--tmpfs", "/tmp",
         "--dev", "/dev",
         "--proc", "/proc",
-        "--bind", str(workspace), str(workspace),
+        "--bind", str(policy.workspace), str(policy.workspace),
+    ]
+    for denied in policy.deny_dirs:
+        if denied.is_dir():
+            prefix.extend(["--tmpfs", str(denied)])
+    for target in policy.read_only:
+        if target.exists():
+            prefix.extend(["--ro-bind", str(target), str(target)])
+    prefix.extend([
         "--unshare-all",
         "--die-with-parent",
         "--new-session",
         "--chdir", str(cwd),
-    ]
+    ])
+    return prefix
 
 
 def bash(policy: Policy, prepared: tuple[str, Path], args: dict, limit: int) -> Result:
     command, cwd = prepared
     argv = ["bash", "--noprofile", "--norc", "-c", command]
     if policy.sandbox == "bwrap":
-        argv = sandbox_prefix(policy.workspace, cwd) + argv
+        argv = sandbox_prefix(policy, cwd) + argv
     env = {
         "PATH": "/usr/local/bin:/usr/bin:/bin",
         "LANG": "C.UTF-8",

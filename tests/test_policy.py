@@ -181,3 +181,45 @@ def test_bwrap_sandbox_isolates_bash(project):
 
     inside = bash(policy, ("touch created.txt", project.workspace), {}, 10_000)
     assert inside.data["exit_code"] == 0 and project.file("created.txt").exists()
+
+    denied = bash(policy, ("ls -A private", project.workspace), {}, 10_000)
+    assert stdout(denied).strip() == ""
+
+    ro_file = bash(policy, ("touch test_order.py", project.workspace), {}, 10_000)
+    assert ro_file.data["exit_code"] != 0 and "Read-only file system" in ro_file.text
+
+
+def test_null_byte_in_path_or_command_is_denied(project):
+    runtime = project.runtime([
+        calls(
+            call("read_file", "n1", path="order.py\x00.txt"),
+            call("Bash", "n2", command="ls\x00", cwd="."),
+        ),
+        answer("denied"),
+    ])
+    run = runtime.advance(runtime.start("null bytes", mode="auto"))
+    results = tool_messages(run)
+    assert "null bytes are not allowed" in results["n1"]
+    assert "shell syntax" in results["n2"]
+
+
+def test_empty_deny_command_entry_is_ignored(project):
+    path = project.root / "policy.toml"
+    path.write_text(path.read_text().replace('deny = ["rm"', 'deny = ["", "rm"'))
+    command, _ = load_policy(path).check_command("ls", ".")
+    assert command == "ls"
+
+
+def test_edit_file_rejects_empty_old_and_binary_file(project):
+    project.file("bin.dat").write_bytes(b"\xff\xfe\x00\x01")
+    runtime = project.runtime([
+        calls(
+            call("edit_file", "e1", path="order.py", old="", new="x"),
+            call("edit_file", "e2", path="bin.dat", old="a", new="b"),
+        ),
+        answer("handled"),
+    ])
+    run = runtime.advance(runtime.start("edit errors", mode="auto"))
+    results = tool_messages(run)
+    assert "must not be empty" in results["e1"]
+    assert "non-UTF-8" in results["e2"]

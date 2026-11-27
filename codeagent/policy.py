@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
 
-SHELL_SYNTAX = set("|&;<>()$`\\\"'*?[]{}~!#\n\r")
+SHELL_SYNTAX = set("|&;<>()$`\\\"'*?[]{}~!#\n\r\x00")
 
 DEFAULT_BUDGET = {
     "model_requests": 40,
@@ -37,6 +37,8 @@ class Policy:
     def resolve(self, raw: str) -> Path:
         if not raw:
             raise PolicyError("empty path")
+        if "\x00" in raw:
+            raise PolicyError("null bytes are not allowed in paths")
         path = Path(raw)
         if path.is_absolute():
             raise PolicyError(f"absolute paths are not allowed: {raw}")
@@ -96,8 +98,13 @@ class Policy:
 
     def walk(self, root: Path):
         for dirpath, dirnames, filenames in os.walk(root):
-            dirnames.sort()
             base = Path(dirpath)
+            dirnames[:] = [
+                name
+                for name in sorted(dirnames)
+                if not (base / name).is_symlink()
+                and not self.is_generated((base / name).relative_to(self.workspace))
+            ]
             for name in sorted(filenames):
                 path = base / name
                 if not path.is_symlink() and not self.is_generated(path.relative_to(self.workspace)):
@@ -125,7 +132,7 @@ def load_policy(path) -> Policy:
     for command in allow_commands:
         if set(command) & SHELL_SYNTAX:
             raise PolicyError(f"allowed command contains shell syntax: {command}")
-    deny_commands = [c.split() for c in commands.get("deny", [])]
+    deny_commands = [parts for c in commands.get("deny", []) if (parts := c.split())]
 
     directories = data.get("directories", {})
     allow_dirs = [(base / d).resolve() for d in directories.get("allow", [])]

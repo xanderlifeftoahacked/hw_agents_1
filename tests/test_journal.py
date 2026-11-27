@@ -142,3 +142,31 @@ def test_generated_files_are_excluded_from_the_journal(project):
     run = runtime.advance(runtime.start("fix", mode="auto"))
     assert not any("__pycache__" in path for path in run["journal"]["tree"])
     assert "order.py" in run["journal"]["tree"]
+
+
+def test_denied_directory_is_excluded_from_journal_snapshots(project):
+    runtime = project.runtime([
+        calls(call("write_file", "w1", path="order.py", content=FIXED)),
+        calls(call("write_file", "w2", path="notes.txt", content="ok\n")),
+        answer("done"),
+    ])
+    run = runtime.advance(runtime.start("fix", mode="safe"))
+    runtime.approve(run)
+    runtime.advance(run)
+    assert "private/notes.txt" not in run["journal"]["tree"]
+    (project.workspace / "private" / "notes.txt").write_text("changed secret\n")
+    runtime.approve(run)
+    runtime.advance(run)
+    assert run["status"] == "finished"
+    assert project.read("notes.txt") == "ok\n"
+
+
+def test_rollback_refuses_to_overwrite_read_only_file(project):
+    run_id = finished_fix(project)
+    path = project.root / "policy.toml"
+    path.write_text(path.read_text().replace('read_only = ["workspace/test_order.py"]', 'read_only = ["workspace/test_order.py", "workspace/order.py"]'))
+    restarted = project.runtime()
+    run = restarted.load(run_id)
+    with pytest.raises(RollbackConflict, match="read-only by policy"):
+        restarted.rollback(run)
+    assert project.read("order.py") == FIXED

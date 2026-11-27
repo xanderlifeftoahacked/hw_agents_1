@@ -134,3 +134,14 @@ def test_crash_during_model_request_is_resumed(project):
     assert run["status"] == "finished"
     assert run["budget"]["used"]["model_requests"] == 2
     assert project.read("order.py") == ORIGINAL
+
+
+def test_repeated_tool_call_id_with_invalid_json_is_a_protocol_error(project):
+    runtime = project.runtime([
+        calls({"id": "l1", "name": "list_files", "arguments": "{}"}),
+        calls({"id": "l1", "name": "list_files", "arguments": "{bad"}),
+        answer("done"),
+    ])
+    run = runtime.advance(runtime.start("list", mode="auto"))
+    replies = [m["content"] for m in run["messages"] if m["role"] == "tool"]
+    assert "protocol error" in replies[1]

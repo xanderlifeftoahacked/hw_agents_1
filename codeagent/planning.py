@@ -89,7 +89,9 @@ def check_plan(policy: Policy, plan: dict) -> None:
             if kind == "command_ok":
                 policy.check_command(target, ".")
             else:
-                policy.resolve(target)
+                path = policy.resolve(target)
+                if kind == "file_changed":
+                    policy.check_writable(path)
         except PolicyError as error:
             raise ValueError(f"step {step['id']} has a check the policy does not allow: {error}")
         seen.add(step["id"])
