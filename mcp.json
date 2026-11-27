@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "sysmon": {
+      "command": ["{python}", "{root}/mcp_servers/sysmon_server.py", "--data-dir", "{root}/evals/fixtures/sysmon"],
+      "cwd": "{root}/evals/fixtures/sysmon",
+      "timeout": 15,
+      "enabled": true,
+      "allow_tools": ["list_incidents", "get_incident", "get_service_limits"],
+      "deny_tools": ["flag_incident"],
+      "write_tools": ["flag_incident"]
+    }
+  }
+}

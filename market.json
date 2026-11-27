@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "name": "syslab-market",
+      "path": "marketplace/v1",
+      "enabled": true,
+      "auto_update": false,
+      "check_interval_seconds": 300
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "catalog_version": "broken",
+  "skills": [
+    {
+      "name": "sys-incident-triage",
+      "description": "Broken update package for testing resilience.",
+      "version": "2.0.0",
+      "revision": "bad1",
+      "sha256": "fa193211fa0c75c45e0659b816cdfabfb6f7cf10d618c972ebd316f654803a94",
+      "entry": "skills/sys-incident-triage/SKILL.md"
+    }
+  ]
+}

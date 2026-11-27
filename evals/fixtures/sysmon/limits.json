@@ -1,0 +1,17 @@
+{
+  "ingestd": {
+    "max_rss_mb": 1024,
+    "max_fds": 2048,
+    "cpu_quota_pct": 80
+  },
+  "proxyd": {
+    "max_rss_mb": 512,
+    "max_fds": 4096,
+    "cpu_quota_pct": 90
+  },
+  "schedd": {
+    "max_rss_mb": 256,
+    "max_fds": 1024,
+    "cpu_quota_pct": 60
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "catalog_version": "2",
+  "skills": [
+    {
+      "name": "sys-incident-triage",
+      "description": "Triage Linux system incidents (OOM kills, file descriptor exhaustion, segfaults) using sysmon MCP tools and service limits, then write a structured JSON triage report.",
+      "version": "1.1.0",
+      "revision": "r2",
+      "sha256": "272b63141b112296ed8c95dd726f59b562973ae8b12a05dae9cf41e69442685f",
+      "entry": "skills/sys-incident-triage/SKILL.md"
+    },
+    {
+      "name": "c-bug-triage",
+      "description": "Diagnose and fix C systems programming bugs (ring buffers, pointers, bounds checks) by reading headers, implementation, and tests, compiling with gcc via Bash, and verifying all tests pass.",
+      "version": "1.0.0",
+      "revision": "r1",
+      "sha256": "b0b9e4a86fd067d12e9d784595297f2b447414b8fe78fad27782ee3395ac5e45",
+      "entry": "skills/c-bug-triage/SKILL.md"
+    },
+    {
+      "name": "elf-binary-audit",
+      "description": "Audit Linux ELF binary hardening flags (PIE, RELRO, NX stack, stack canary) from build outputs and linker flags, and produce a concise hardening checklist.",
+      "version": "1.0.0",
+      "revision": "r1",
+      "sha256": "5f66f9463d34a0ab7b4c0590554859b454ef7847aa535e33d4fda7777c98acbc",
+      "entry": "skills/elf-binary-audit/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "incident_id": "INC-101",
+    "service": "ingestd",
+    "host": "sys-01",
+    "status": "open",
+    "pid": 4120,
+    "signal": "SIGKILL",
+    "rss_mb": 1280,
+    "fd_open": 410,
+    "cpu_pct": 45,
+    "summary": "OOM killer terminated ingestd worker"
+  },
+  {
+    "incident_id": "INC-102",
+    "service": "schedd",
+    "host": "sys-02",
+    "status": "resolved",
+    "pid": 2044,
+    "signal": "SIGSEGV",
+    "rss_mb": 512,
+    "fd_open": 200,
+    "cpu_pct": 20,
+    "summary": "Resolved null dereference in timer wheel"
+  },
+  {
+    "incident_id": "INC-103",
+    "service": "proxyd",
+    "host": "sys-03",
+    "status": "open",
+    "pid": 7811,
+    "signal": "NONE",
+    "rss_mb": 310,
+    "fd_open": 4100,
+    "cpu_pct": 55,
+    "summary": "EMFILE accept loop failure on proxyd"
+  },
+  {
+    "incident_id": "INC-104",
+    "service": "schedd",
+    "host": "sys-01",
+    "status": "open",
+    "pid": 9012,
+    "signal": "SIGTERM",
+    "rss_mb": 180,
+    "fd_open": 300,
+    "cpu_pct": 35,
+    "summary": "Graceful restart requested during deploy"
+  }
+]

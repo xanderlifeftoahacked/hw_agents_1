@@ -1,0 +1,242 @@
+{
+  "skill": "sys-incident-triage",
+  "evaluated_at": "2026-11-27T21:45:54+03:00",
+  "candidate": {
+    "source": "syslab-market",
+    "name": "sys-incident-triage",
+    "old_version": "1.0.0",
+    "old_revision": "r1",
+    "version": "1.1.0",
+    "revision": "r2",
+    "sha256": "272b63141b112296ed8c95dd726f59b562973ae8b12a05dae9cf41e69442685f",
+    "staged_at": "2026-11-27T21:38:50+03:00",
+    "path": "/home/xander/code/sharaga/agents/hw1/.agent/candidates/sys-incident-triage/1.1.0-r2/SKILL.md"
+  },
+  "decision": {
+    "decision": "reject",
+    "reasons": [
+      "policy denials increased: 4 > 3"
+    ],
+    "threshold_pct": 20.0,
+    "token_increase_pct": 0.54,
+    "old": {
+      "trials": 15,
+      "outcome_passed": 12,
+      "routing_applicable": 15,
+      "routing_passed": 11,
+      "input_tokens": 200135,
+      "output_tokens": 15088,
+      "avg_total_tokens": 14348.2,
+      "usage_status": "complete",
+      "skill_activations": 2,
+      "mcp_calls": 24,
+      "errors": 0,
+      "denials": 3
+    },
+    "new": {
+      "trials": 15,
+      "outcome_passed": 12,
+      "routing_applicable": 15,
+      "routing_passed": 11,
+      "input_tokens": 200851,
+      "output_tokens": 15544,
+      "avg_total_tokens": 14426.3,
+      "usage_status": "complete",
+      "skill_activations": 2,
+      "mcp_calls": 24,
+      "errors": 0,
+      "denials": 4
+    },
+    "scope_note": "Decision applies only to the configured eval suite, not all possible tasks."
+  },
+  "summary": {
+    "variants": [
+      "old",
+      "new"
+    ],
+    "cases": {
+      "case_1_mcp_triage": {
+        "old": {
+          "trials": 3,
+          "outcome_passed": 0,
+          "routing_applicable": 3,
+          "routing_passed": 0,
+          "input_tokens": 44767,
+          "output_tokens": 3599,
+          "avg_total_tokens": 16122.0,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 21,
+          "errors": 0,
+          "denials": 0
+        },
+        "new": {
+          "trials": 3,
+          "outcome_passed": 0,
+          "routing_applicable": 3,
+          "routing_passed": 0,
+          "input_tokens": 38826,
+          "output_tokens": 3972,
+          "avg_total_tokens": 14266.0,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 21,
+          "errors": 0,
+          "denials": 0
+        }
+      },
+      "case_2_c_ringbuf_fix": {
+        "old": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 2,
+          "input_tokens": 96658,
+          "output_tokens": 6417,
+          "avg_total_tokens": 34358.3,
+          "usage_status": "complete",
+          "skill_activations": 2,
+          "mcp_calls": 0,
+          "errors": 0,
+          "denials": 3
+        },
+        "new": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 2,
+          "input_tokens": 105428,
+          "output_tokens": 6602,
+          "avg_total_tokens": 37343.3,
+          "usage_status": "complete",
+          "skill_activations": 2,
+          "mcp_calls": 0,
+          "errors": 0,
+          "denials": 4
+        }
+      },
+      "case_3_plain_config_extract": {
+        "old": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 3,
+          "input_tokens": 23443,
+          "output_tokens": 2095,
+          "avg_total_tokens": 8512.7,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 0,
+          "errors": 0,
+          "denials": 0
+        },
+        "new": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 3,
+          "input_tokens": 21320,
+          "output_tokens": 2120,
+          "avg_total_tokens": 7813.3,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 0,
+          "errors": 0,
+          "denials": 0
+        }
+      },
+      "case_4_ambiguous_incomplete": {
+        "old": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 3,
+          "input_tokens": 17876,
+          "output_tokens": 2000,
+          "avg_total_tokens": 6625.3,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 0,
+          "errors": 0,
+          "denials": 0
+        },
+        "new": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 3,
+          "input_tokens": 17886,
+          "output_tokens": 1859,
+          "avg_total_tokens": 6581.7,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 0,
+          "errors": 0,
+          "denials": 0
+        }
+      },
+      "case_5_mcp_failure": {
+        "old": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 3,
+          "input_tokens": 17391,
+          "output_tokens": 977,
+          "avg_total_tokens": 6122.7,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 3,
+          "errors": 0,
+          "denials": 0
+        },
+        "new": {
+          "trials": 3,
+          "outcome_passed": 3,
+          "routing_applicable": 3,
+          "routing_passed": 3,
+          "input_tokens": 17391,
+          "output_tokens": 991,
+          "avg_total_tokens": 6127.3,
+          "usage_status": "complete",
+          "skill_activations": 0,
+          "mcp_calls": 3,
+          "errors": 0,
+          "denials": 0
+        }
+      }
+    },
+    "overall": {
+      "old": {
+        "trials": 15,
+        "outcome_passed": 12,
+        "routing_applicable": 15,
+        "routing_passed": 11,
+        "input_tokens": 200135,
+        "output_tokens": 15088,
+        "avg_total_tokens": 14348.2,
+        "usage_status": "complete",
+        "skill_activations": 2,
+        "mcp_calls": 24,
+        "errors": 0,
+        "denials": 3
+      },
+      "new": {
+        "trials": 15,
+        "outcome_passed": 12,
+        "routing_applicable": 15,
+        "routing_passed": 11,
+        "input_tokens": 200851,
+        "output_tokens": 15544,
+        "avg_total_tokens": 14426.3,
+        "usage_status": "complete",
+        "skill_activations": 2,
+        "mcp_calls": 24,
+        "errors": 0,
+        "denials": 4
+      }
+    },
+    "total_trials": 30
+  },
+  "report_path": "/home/xander/code/sharaga/agents/hw1/.agent/update_evals/sys-incident-triage_1.1.0_r2/report.md"
+}

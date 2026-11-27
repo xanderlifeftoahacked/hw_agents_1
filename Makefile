@@ -1,4 +1,4 @@
-.PHONY: setup ollama-install ollama-serve ollama-pull test
+.PHONY: setup ollama-install ollama-serve ollama-pull test eval ui
 
 setup:
 	python3 -m venv .venv
@@ -16,3 +16,9 @@ ollama-pull:
 
 test:
 	.venv/bin/python -m pytest -v
+
+eval:
+	./agent eval run --trials 3 --out evals/ab_run
+
+ui:
+	./agent ui --port 8765

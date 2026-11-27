@@ -6,6 +6,8 @@ allow = [
     "python3 -m unittest",
     "python3 -m unittest -v",
     "python3 -m unittest -v test_order",
+    "gcc -Wall -Wextra -Werror -std=c11 ringbuf.c test_ringbuf.c -o test_ringbuf",
+    "./test_ringbuf",
     "ls",
     "ls -la",
     "pwd",
@@ -41,3 +43,12 @@ model_requests = 40
 tool_calls = 80
 side_effects = 25
 result_bytes = 200000
+
+[skills]
+dir = "skills"
+
+[mcp]
+config = "mcp.json"
+
+[market]
+config = "market.json"

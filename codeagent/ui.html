@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeAgent — Systems Agent Workbench</title>
+<style>
+  :root { --bg:#0f1419; --panel:#171f27; --border:#273340; --text:#e6edf3; --muted:#8b949e; --accent:#4ea1ff; --ok:#3fb950; --warn:#d29922; --err:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); display:grid; grid-template-columns:250px 1fr 380px; height:100vh; }
+  aside, main, section { overflow:auto; border-right:1px solid var(--border); padding:14px; }
+  section { border-right:none; }
+  h1,h2,h3 { margin:0 0 10px 0; font-size:15px; }
+  button, select, input, textarea { background:#0d1117; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font:inherit; font-size:13px; }
+  button { cursor:pointer; }
+  button.primary { background:var(--accent); color:#081018; border-color:var(--accent); font-weight:600; }
+  button.danger { border-color:var(--err); color:var(--err); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tabs button.active { background:var(--accent); color:#081018; border-color:var(--accent); font-weight:600; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px; }
+  .msg { padding:8px 10px; border-radius:8px; margin-bottom:8px; white-space:pre-wrap; font-size:13px; }
+  .msg.user { background:#1c2d42; }
+  .msg.assistant { background:var(--panel); border:1px solid var(--border); }
+  .msg.tool { background:#111922; color:var(--muted); font-family:monospace; font-size:12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .session-item { padding:8px; border-radius:6px; cursor:pointer; margin-bottom:6px; border:1px solid transparent; }
+  .session-item.active, .session-item:hover { background:var(--panel); border-color:var(--border); }
+  .ev { font-family:monospace; font-size:12px; padding:6px 8px; border-bottom:1px solid var(--border); }
+  .badge { display:inline-block; padding:2px 6px; border-radius:4px; font-size:11px; background:#22303c; }
+  .badge.ok { color:var(--ok); }
+  .badge.err { color:var(--err); }
+  .badge.warn { color:var(--warn); }
+  pre { margin:6px 0; white-space:pre-wrap; font-size:12px; background:#0d1117; padding:8px; border-radius:6px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { border:1px solid var(--border); padding:5px 6px; text-align:left; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>CodeAgent</h1>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <select id="newMode"><option value="safe">safe</option><option value="auto">auto</option></select>
+      <label><input type="checkbox" id="newPlan"> plan</label>
+      <label><input type="checkbox" id="newSkills" checked> skills</label>
+    </div>
+    <button class="primary" style="width:100%" onclick="createSession()">+ New Session</button>
+  </div>
+  <h3>Sessions</h3>
+  <div id="sessionList"></div>
+</aside>
+
+<main>
+  <div class="tabs">
+    <button id="tab-chat" class="active" onclick="showTab('chat')">Chat</button>
+    <button id="tab-config" onclick="showTab('config')">Skills &amp; MCP</button>
+    <button id="tab-market" onclick="showTab('market')">Marketplace</button>
+    <button id="tab-doctor" onclick="showTab('doctor')">Doctor</button>
+    <button id="tab-evals" onclick="showTab('evals')">Evals</button>
+  </div>
+
+  <div id="pane-chat">
+    <div id="pendingBox" class="card hidden"></div>
+    <div id="chatLog" style="min-height:55vh"></div>
+    <div class="card">
+      <textarea id="msgInput" rows="3" style="width:100%" placeholder="Enter a task or follow-up question..."></textarea>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <div class="row">
+          <select id="msgMode"><option value="safe">safe</option><option value="auto">auto</option></select>
+          <label><input type="checkbox" id="msgPlan"> plan</label>
+          <label><input type="checkbox" id="msgSkills" checked> skills</label>
+        </div>
+        <button class="primary" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-config" class="hidden">
+    <h2>Skills</h2>
+    <div id="skillsList"></div>
+    <h2>MCP Servers</h2>
+    <div id="mcpList"></div>
+    <div class="card">
+      <h3>Add MCP Server</h3>
+      <div class="row">
+        <input id="mcpName" placeholder="server name">
+        <input id="mcpCmd" placeholder="command argv (space-separated)" style="flex:1">
+        <button class="primary" onclick="addMcp()">Add &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-market" class="hidden">
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary" onclick="marketCheck(true)">Check Updates (Stage for Eval)</button>
+      <button onclick="marketCheck(false)">Check &amp; Apply Direct</button>
+    </div>
+    <h2>Sources</h2>
+    <div id="marketSources"></div>
+    <h2>New Uninstalled Skills</h2>
+    <div id="marketNew"></div>
+    <h2>Staged Update Candidates</h2>
+    <div id="marketCandidates"></div>
+    <h2>Update Eval Reports &amp; Rollback</h2>
+    <div id="marketReports"></div>
+  </div>
+
+  <div id="pane-doctor" class="hidden">
+    <div class="row" style="margin-bottom:10px">
+      <button class="primary" onclick="runDoctor()">Analyze Current Session</button>
+    </div>
+    <div id="doctorOut"></div>
+  </div>
+
+  <div id="pane-evals" class="hidden">
+    <div class="card">
+      <h3>Run A/B Eval</h3>
+      <div class="row">
+        <input id="evalName" placeholder="run name (optional)">
+        <input id="evalTrials" type="number" value="1" min="1" max="5" style="width:70px">
+        <button class="primary" onclick="runEval()">Run A/B Eval</button>
+      </div>
+    </div>
+    <div id="evalJobs"></div>
+    <div id="evalResults"></div>
+  </div>
+</main>
+
+<section>
+  <h2>Live Events &amp; Stats</h2>
+  <div id="statsBox" class="card"></div>
+  <div id="runsBox" class="card"></div>
+  <h3>Event Stream</h3>
+  <div id="eventsBox"></div>
+</section>
+
+<script>
+let state = null;
+let currentSession = null;
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function showTab(name) {
+  for (const t of ['chat','config','market','doctor','evals']) {
+    document.getElementById('pane-' + t).classList.toggle('hidden', t !== name);
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+  }
+}
+
+async function refreshState() {
+  state = await api('/api/state');
+  renderSidebar();
+  renderConfig();
+  renderMarket();
+  renderEvals();
+  if (!currentSession && state.sessions.length) {
+    currentSession = state.sessions[0].session_id;
+  }
+  if (currentSession) {
+    await refreshSession();
+  }
+}
+
+function renderSidebar() {
+  const el = document.getElementById('sessionList');
+  el.innerHTML = state.sessions.map(s =>
+    `<div class="session-item ${s.session_id===currentSession?'active':''}" onclick="selectSession('${esc(s.session_id)}')">
+      <div><strong>${esc(s.session_id)}</strong></div>
+      <div style="font-size:12px;color:var(--muted)">mode=${esc(s.mode)} · runs=${s.runs_count}</div>
+    </div>`
+  ).join('') || '<div style="color:var(--muted)">No sessions yet</div>';
+}
+
+async function selectSession(sid) {
+  currentSession = sid;
+  renderSidebar();
+  await refreshSession();
+}
+
+async function createSession() {
+  const body = {
+    mode: document.getElementById('newMode').value,
+    plan_mode: document.getElementById('newPlan').checked,
+    skills_enabled: document.getElementById('newSkills').checked,
+  };
+  const s = await api('/api/sessions', {method:'POST', body:JSON.stringify(body)});
+  currentSession = s.session_id;
+  await refreshState();
+}
+
+async function refreshSession() {
+  if (!currentSession) return;
+  const data = await api('/api/sessions/' + currentSession);
+  const msgs = (data.session.messages || []).filter(m => m.role !== 'system');
+  document.getElementById('chatLog').innerHTML = msgs.map(m => {
+    const role = m.role || 'tool';
+    const calls = m.tool_calls ? '\n[tool_calls: ' + m.tool_calls.map(c => c.function.name).join(', ') + ']' : '';
+    return `<div class="msg ${esc(role)}"><strong>${esc(role)}</strong>\n${esc((m.content || '') + calls)}</div>`;
+  }).join('') || '<div style="color:var(--muted)">Send a message to start this session.</div>';
+
+  const pbox = document.getElementById('pendingBox');
+  if (data.pending) {
+    pbox.classList.remove('hidden');
+    const p = data.pending;
+    if (p.waiting.kind === 'confirm' || p.waiting.kind === 'plan') {
+      pbox.innerHTML = `<h3>Pending ${esc(p.waiting.kind)} (${esc(p.run_id)})</h3>
+        <pre>${esc(p.description)}</pre>
+        <div class="row">
+          <button class="primary" onclick="approveRun('${esc(p.run_id)}')">Approve</button>
+          <input id="rejReason" placeholder="Rejection reason">
+          <button class="danger" onclick="rejectRun('${esc(p.run_id)}')">Reject</button>
+        </div>`;
+    } else {
+      const hasCh = (p.waiting.changes || []).length > 0;
+      pbox.innerHTML = `<h3>Recovery Required (${esc(p.run_id)})</h3>
+        <pre>${esc(p.description)}</pre>
+        <div class="row">
+          ${hasCh ? '<select id="resChanges"><option value="ours">ours</option><option value="foreign">foreign</option></select>' : ''}
+          <button onclick="resolveRun('${esc(p.run_id)}','retry')">Retry</button>
+          <button onclick="resolveRun('${esc(p.run_id)}','fail')">Fail</button>
+          <button class="danger" onclick="resolveRun('${esc(p.run_id)}','abort')">Abort</button>
+        </div>`;
+    }
+  } else {
+    pbox.classList.add('hidden');
+  }
+
+  const st = data.stats;
+  const u = st.usage;
+  const tok = u.usage_status === 'unknown' ? 'unknown' : `in=${u.input_tokens}, out=${u.output_tokens} (${u.usage_status})`;
+  document.getElementById('statsBox').innerHTML = `
+    <div><strong>Session:</strong> ${esc(currentSession)}</div>
+    <div><strong>Model requests:</strong> ${u.requests} · <strong>Tokens:</strong> ${esc(tok)}</div>
+    <div><strong>Skills (${st.unique_skills}):</strong> ${esc(JSON.stringify(st.skills))}</div>
+    <div><strong>Tools (${st.unique_tools}):</strong> ${esc(JSON.stringify(st.tools))}</div>
+    <div><strong>MCP:</strong> ${esc(JSON.stringify(st.mcp_calls))}</div>
+    <div><strong>Errors:</strong> ${st.errors} · <strong>Denials:</strong> ${st.denials} · <strong>Rejections:</strong> ${st.rejections}</div>`;
+
+  document.getElementById('runsBox').innerHTML = '<strong>Runs</strong>' + (data.runs.map(r =>
+    `<div class="row" style="justify-content:space-between;margin-top:6px">
+      <span>${esc(r.run_id)} <span class="badge">${esc(r.status)}</span></span>
+      <button onclick="rollbackRun('${esc(r.run_id)}')">Rollback</button>
+    </div>`
+  ).join('') || '<div style="color:var(--muted)">No runs</div>');
+
+  document.getElementById('eventsBox').innerHTML = data.events.slice().reverse().map(e => {
+    const cls = e.type.includes('error') || e.type.includes('denied') ? 'err' : (e.type.includes('skill') || e.type.includes('mcp') ? 'ok' : '');
+    return `<div class="ev"><span class="badge ${cls}">${esc(e.type)}</span> <span>${esc(e.id)}</span> <span style="color:var(--muted)">${esc(e.run_id)}</span><pre>${esc(JSON.stringify(e.data))}</pre></div>`;
+  }).join('');
+}
+
+async function sendMessage() {
+  if (!currentSession) await createSession();
+  const msg = document.getElementById('msgInput').value.trim();
+  if (!msg) return;
+  document.getElementById('msgInput').value = '';
+  await api('/api/sessions/' + currentSession + '/message', {
+    method: 'POST',
+    body: JSON.stringify({
+      message: msg,
+      mode: document.getElementById('msgMode').value,
+      plan_mode: document.getElementById('msgPlan').checked,
+      skills_enabled: document.getElementById('msgSkills').checked,
+    }),
+  });
+  await refreshSession();
+}
+
+async function approveRun(rid) { await api('/api/runs/' + rid + '/approve', {method:'POST', body:'{}'}); await refreshSession(); }
+async function rejectRun(rid) {
+  const reason = (document.getElementById('rejReason') || {}).value || '';
+  await api('/api/runs/' + rid + '/reject', {method:'POST', body:JSON.stringify({reason})});
+  await refreshSession();
+}
+async function resolveRun(rid, action) {
+  const ch = (document.getElementById('resChanges') || {}).value || null;
+  await api('/api/runs/' + rid + '/resolve', {method:'POST', body:JSON.stringify({action, changes: ch})});
+  await refreshSession();
+}
+async function rollbackRun(rid) {
+  const res = await api('/api/runs/' + rid + '/rollback', {method:'POST', body:'{}'});
+  alert('Rolled back: ' + (res.restored || []).join(', '));
+  await refreshSession();
+}
+
+function renderConfig() {
+  document.getElementById('skillsList').innerHTML = state.skills.map(s =>
+    `<div class="card row" style="justify-content:space-between">
+      <div><strong>${esc(s.name)}</strong> <span class="badge">v${esc(s.version)}@${esc(s.revision)}</span> (${esc(s.source)})<div style="font-size:12px;color:var(--muted)">${esc(s.description)}</div></div>
+      <button onclick="toggleSkill('${esc(s.name)}', ${!s.enabled})">${s.enabled ? 'Disable' : 'Enable'}</button>
+    </div>`
+  ).join('') || '<div class="card">No skills</div>';
+
+  document.getElementById('mcpList').innerHTML = state.mcp.map(m =>
+    `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><strong>${esc(m.name)}</strong> <span class="badge ${m.connected?'ok':'warn'}">${m.connected?'connected':(m.enabled?'enabled':'disabled')}</span></div>
+        <button onclick="toggleMcp('${esc(m.name)}', ${!m.enabled})">${m.enabled ? 'Disable' : 'Enable'}</button>
+      </div>
+      <div style="font-size:12px;margin-top:6px">Tools: ${esc((m.tools || []).join(', ') || 'none')}</div>
+      <div style="font-size:12px;color:var(--muted)">Allow: ${esc((m.allow_tools||[]).join(', '))} · Deny: ${esc((m.deny_tools||[]).join(', '))}</div>
+    </div>`
+  ).join('') || '<div class="card">No MCP servers</div>';
+}
+
+async function toggleSkill(name, enabled) {
+  await api('/api/skills/toggle', {method:'POST', body:JSON.stringify({name, enabled})});
+  await refreshState();
+}
+
+async function toggleMcp(name, enabled) {
+  await api('/api/mcp/update', {method:'POST', body:JSON.stringify({action:'toggle', name, enabled})});
+  await refreshState();
+}
+
+async function addMcp() {
+  const name = document.getElementById('mcpName').value.trim();
+  const command = document.getElementById('mcpCmd').value.trim();
+  if (!name || !command) return;
+  await api('/api/mcp/update', {method:'POST', body:JSON.stringify({action:'add', name, command})});
+  document.getElementById('mcpName').value = '';
+  document.getElementById('mcpCmd').value = '';
+  await refreshState();
+}
+
+function renderMarket() {
+  const m = state.market;
+  if (!m) { document.getElementById('marketSources').innerHTML = '<div class="card">Not configured</div>'; return; }
+  document.getElementById('marketSources').innerHTML = m.sources.map(s =>
+    `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <strong>${esc(s.name)}</strong>
+        <div class="row">
+          <button onclick="setMarket('${esc(s.name)}', ${!s.enabled}, null)">${s.enabled?'Disable Check':'Enable Check'}</button>
+          <button onclick="setMarket('${esc(s.name)}', null, ${!s.auto_update})">Auto-update: ${s.auto_update?'ON':'OFF'}</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(s.path)}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('marketNew').innerHTML = (m.available_uninstalled || []).map(s =>
+    `<div class="card row" style="justify-content:space-between">
+      <div><strong>${esc(s.name)}</strong> v${esc(s.version)} (${esc(s.source)})<div style="font-size:12px;color:var(--muted)">${esc(s.description)}</div></div>
+      <button class="primary" onclick="installMarket('${esc(s.name)}')">Install</button>
+    </div>`
+  ).join('') || '<div class="card">No uninstalled skills found</div>';
+
+  const cands = Object.values(m.candidates || {});
+  document.getElementById('marketCandidates').innerHTML = cands.map(c =>
+    `<div class="card row" style="justify-content:space-between">
+      <div><strong>${esc(c.name)}</strong> ${esc(c.old_version)}@${esc(c.old_revision)} -> ${esc(c.version)}@${esc(c.revision)}</div>
+      <button class="primary" onclick="evalCandidate('${esc(c.name)}')">Eval &amp; Decide</button>
+    </div>`
+  ).join('') || '<div class="card">No staged update candidates</div>';
+
+  document.getElementById('marketReports').innerHTML = (state.update_reports || []).map(r =>
+    `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><strong>${esc(r.skill)}</strong> · decision: <span class="badge ${r.decision.decision==='accept'?'ok':'err'}">${esc(r.decision.decision)}</span></div>
+        <button class="danger" onclick="rollbackSkill('${esc(r.skill)}')">Rollback Skill</button>
+      </div>
+      <pre>${esc(JSON.stringify(r.decision, null, 2))}</pre>
+    </div>`
+  ).join('') || '<div class="card">No update evaluation reports yet</div>';
+}
+
+async function setMarket(name, enabled, auto_update) {
+  const body = {name};
+  if (enabled !== null) body.enabled = enabled;
+  if (auto_update !== null) body.auto_update = auto_update;
+  await api('/api/market/config', {method:'POST', body:JSON.stringify(body)});
+  await refreshState();
+}
+async function marketCheck(stage_only) {
+  await api('/api/market/check', {method:'POST', body:JSON.stringify({stage_only})});
+  await refreshState();
+}
+async function installMarket(name) {
+  await api('/api/market/install', {method:'POST', body:JSON.stringify({name})});
+  await refreshState();
+}
+async function evalCandidate(name) {
+  await api('/api/market/evaluate', {method:'POST', body:JSON.stringify({name, trials: 1})});
+  await refreshState();
+}
+async function rollbackSkill(name) {
+  await api('/api/market/rollback', {method:'POST', body:JSON.stringify({name})});
+  await refreshState();
+}
+
+async function runDoctor() {
+  if (!currentSession) return;
+  const rep = await api('/api/doctor/' + currentSession);
+  const findings = rep.findings.map(f =>
+    `<div class="card">
+      <div><span class="badge warn">${esc(f.kind)}</span> run=${esc(f.run_id)} events=${esc(f.event_ids.join(', '))}</div>
+      <div style="margin-top:4px"><strong>Counts:</strong> ${esc(JSON.stringify(f.counts))}</div>
+      <div style="margin-top:4px">${esc(f.interpretation)}</div>
+      <div style="margin-top:4px;color:var(--accent)"><strong>Recommendation:</strong> ${esc(f.recommendation)}</div>
+    </div>`
+  ).join('') || '<div class="card">No issues detected in this session.</div>';
+  const lims = (rep.limitations || []).map(l => `<li>${esc(l)}</li>`).join('');
+  document.getElementById('doctorOut').innerHTML = findings + (lims ? `<div class="card"><strong>Limitations</strong><ul>${lims}</ul></div>` : '');
+}
+
+async function runEval() {
+  const name = document.getElementById('evalName').value.trim();
+  const trials = Number(document.getElementById('evalTrials').value || 1);
+  await api('/api/eval/run', {method:'POST', body:JSON.stringify({name: name || null, trials})});
+  await refreshState();
+}
+
+function renderEvals() {
+  const jobs = Object.values(state.jobs || {});
+  document.getElementById('evalJobs').innerHTML = jobs.map(j =>
+    `<div class="card"><strong>${esc(j.id)}</strong> <span class="badge">${esc(j.status)}</span><pre>${esc((j.logs||[]).slice(-10).join('\n'))}</pre></div>`
+  ).join('');
+  document.getElementById('evalResults').innerHTML = (state.eval_runs || []).map(run => {
+    const s = run.summary;
+    const [v0, v1] = s.variants;
+    const rows = Object.entries(s.cases).map(([cid, m]) =>
+      `<tr><td>${esc(cid)}</td><td>${m[v0].outcome_passed}/${m[v0].trials}</td><td>${m[v1].outcome_passed}/${m[v1].trials}</td><td>${m[v1].routing_passed}/${m[v1].routing_applicable}</td><td>${m[v0].avg_total_tokens} / ${m[v1].avg_total_tokens}</td></tr>`
+    ).join('');
+    return `<div class="card">
+      <h3>${esc(run.name)} (${s.total_trials} trials)</h3>
+      <table><thead><tr><th>Case</th><th>${esc(v0)}</th><th>${esc(v1)}</th><th>Routing</th><th>Avg Tokens</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }).join('') || '<div class="card">No eval runs saved yet</div>';
+}
+
+refreshState();
+setInterval(refreshSession, 2000);
+</script>
+</body>
+</html>

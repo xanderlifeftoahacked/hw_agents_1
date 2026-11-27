@@ -1,0 +1,16 @@
+=== Session Doctor: s-20261127-214717-161f89 ===
+Events: 41
+Agent model requests: 6; tokens: input=17816, output=1566 (cached=4352, not double-counted); est: in~9904, out~927
+Skills loaded (1 unique): sys-incident-triage=1
+Tool calls (5 unique): load_skill=1, mcp__sysmon__flag_incident=2, mcp__sysmon__get_incident=3, mcp__sysmon__get_service_limits=3, mcp__sysmon__list_incidents=1
+MCP calls: sysmon/flag_incident=2, sysmon/get_incident=3, sysmon/get_service_limits=3, sysmon/list_incidents=1
+Errors: 0, Denials: 2, Rejections: 0
+
+Usage by run:
+  20261127-214717-fe06ce: requests=5, tokens=in=13750, out=1356 (complete)
+  20261127-214737-ac4a64: requests=1, tokens=in=4066, out=210 (complete)
+
+Findings (1):
+  - [repeated_errors] run=20261127-214717-fe06ce events=e30,e32 counts={'errors': 2}
+    Interpretation: Repeated failures or denials on 'sysmon/flag_incident' (2 times). Repeating the same failing call may indicate a missing pre-check, wrong arguments, or unavailable backend.
+    Recommendation: Inspect the first error on 'sysmon/flag_incident' and tighten tool/skill instructions or policy configuration before retrying.

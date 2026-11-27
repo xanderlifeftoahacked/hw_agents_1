@@ -1,0 +1,4 @@
+timestamp=2026-11-20T09:14:22Z
+host=edge-node-04
+service=authd
+note=core dump truncated before kernel header was flushed

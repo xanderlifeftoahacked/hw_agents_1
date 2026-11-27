@@ -33,6 +33,9 @@ class Policy:
     max_output: int
     sandbox: str
     budget: dict
+    skills_dir: Path | None = None
+    mcp_config: Path | None = None
+    market_config: Path | None = None
 
     def resolve(self, raw: str) -> Path:
         if not raw:
@@ -143,6 +146,15 @@ def load_policy(path) -> Policy:
 
     read_only = [(base / p).resolve() for p in data.get("files", {}).get("read_only", [])]
     bash = data.get("bash", {})
+    skills_raw = data.get("skills", {}).get("dir")
+    skills_dir = (base / skills_raw).resolve() if skills_raw else None
+    mcp_raw = data.get("mcp", {}).get("config")
+    mcp_config = (base / mcp_raw).resolve() if mcp_raw else None
+    market_raw = data.get("market", {}).get("config")
+    market_config = (base / market_raw).resolve() if market_raw else None
+    for label, external in (("skills directory", skills_dir), ("MCP config", mcp_config), ("market config", market_config)):
+        if external is not None and external.is_relative_to(workspace):
+            raise PolicyError(f"{label} must be outside the workspace")
     policy = Policy(
         path=path,
         workspace=workspace,
@@ -157,6 +169,9 @@ def load_policy(path) -> Policy:
         max_output=int(bash.get("max_output_bytes", 20_000)),
         sandbox=bash.get("sandbox", "none"),
         budget=DEFAULT_BUDGET | data.get("budget", {}),
+        skills_dir=skills_dir,
+        mcp_config=mcp_config,
+        market_config=market_config,
     )
     if policy.sandbox not in ("none", "bwrap"):
         raise PolicyError(f"unknown sandbox: {policy.sandbox}")
